@@ -11,7 +11,7 @@ STATS = {"chats": 0, "videos": 0}
 HTML = """
 <!DOCTYPE html>
 <html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Celestine AI</title>
+<title>DREVEX AI</title>
 <style>
 :root{--bg:#fff;--text:#202123;--chat-bg:#fff;--msg-border:#f0f0f0;--input-bg:#fff;--input-border:#d9d9e3;--card:#f7f7f8;--sidebar-bg:#202123;--sidebar-text:white}
 body.dark{--bg:#1e1e1e;--text:#ECECF1;--chat-bg:#1e1e1e;--msg-border:#2d2d2d;--input-bg:#2d2d2d;--input-border:#444;--card:#2d2d2d;--sidebar-bg:#171717;--sidebar-text:#ECECF1}
