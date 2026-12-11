@@ -162,4 +162,102 @@ function startListening(){let SR=window.SpeechRecognition||window.webkitSpeechRe
 function openPremium(){document.getElementById('premiumModal').classList.add('show');}
 function closePremium(){document.getElementById('premiumModal').classList.remove('show');}
 function payWhatsApp(){let msg=encodeURIComponent('Hi Darvex! I want to pay ₦1,000 for Darvex AI Premium. Please send me my Premium Code 🙏');window.open('https://wa.me/2347011175105?text='+msg,'_blank');}
-function unlockPremium(){let code=document.getElementById('premiumCodeInput').value.trim()||document.getElementById('codeInput').value.trim();if(code==='DARVEX-VIP-2026'){localStorage.setItem('darvex_premium','yes');isPremium=true
+function unlockPremium(){let code=document.getElementById('premiumCodeInput').value.trim()||document.getElementById('codeInput').value.trim();if(code==='DARVEX-VIP-2026'){localStorage.setItem('darvex_premium','yes');isPremium=true;alert('🎉 Welcome to Darvex Premium!');closePremium();updateStats();}else{alert('❌ Wrong code. Pay on WhatsApp to get correct code.');}}
+function updateClock(){let now=new Date();let timeStr=now.toLocaleTimeString('en-NG',{timeZone:'Africa/Lagos',hour:'2-digit',minute:'2-digit',second:'2-digit'});let dateStr=now.toLocaleDateString('en-NG',{timeZone:'Africa/Lagos',weekday:'long',year:'numeric',month:'long',day:'numeric'});document.getElementById('dashClock').innerText=timeStr;document.getElementById('dashDate').innerText=dateStr;document.getElementById('infoDate').innerText=dateStr;document.getElementById('infoTime').innerText=timeStr;}
+setInterval(updateClock,1000);updateClock();
+function showDashboard(){document.getElementById('dashboard').classList.add('show');document.getElementById('chat').style.display='none';document.getElementById('inputArea').style.display='none';document.querySelectorAll('.side-item').forEach(x=>x.classList.remove('active'));document.getElementById('navDash').classList.add('active');}
+function showChat(){document.getElementById('dashboard').classList.remove('show');document.getElementById('chat').style.display='block';document.getElementById('inputArea').style.display='block';document.querySelectorAll('.side-item').forEach(x=>x.classList.remove('active'));document.getElementById('navChat').classList.add('active');}
+function setMode(m,el){if(m==='video'&&!isPremium){openPremium();return;}mode=m;document.getElementById('btnChat').className=m=='chat'?'active':'';document.getElementById('btnVideo').className=m=='video'?'active':'';document.getElementById('prompt').placeholder=m=='chat'?'Message Darvex AI...':'Describe your video...';}
+async function send(){let p=document.getElementById('prompt').value.trim();if(!p)return;if(!isPremium&&todayCount>=10){openPremium();alert('You don use your 10 free chats for today! Go Premium ₦1,000 for unlimited.');return;}document.getElementById('welcome').style.display='none';let chat=document.getElementById('chat');chat.innerHTML+='<div class="msg user"><div class="avatar">👤</div><div class="msg-text">'+p.replace(/</g,'&lt;')+'</div></div>';let id='ai'+Date.now();chat.innerHTML+='<div class="msg ai" id="'+id+'"><div class="avatar">⚡</div><div class="msg-text">'+(mode=='chat'?'Thinking...':'Generating video...')+'<br><div class="loader"></div></div></div>';document.getElementById('prompt').value='';chat.scrollTop=chat.scrollHeight;let url=mode=='chat'?'/chat':'/generate';let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});let d=await r.json();let el=document.getElementById(id).querySelector('.msg-text');if(mode=='chat'){let reply=d.reply||'Error, try again';let safe=reply.replace(/</g,'&lt;');el.innerHTML=safe+'<br><button class="speak-btn" onclick="speakText(this.parentElement.innerText)">🔊 Listen</button>';speakText(reply);saveToHistory(p,reply);chatCount++;todayCount++;localStorage.setItem('darvex_chats',chatCount);localStorage.setItem('darvex_today',todayCount);updateStats();}else{if(d.video_url){el.innerHTML='Here is your video! ✅<br><video controls src="'+d.video_url+'"></video><br><a href="'+d.video_url+'" download>⬇️ Download Video</a>';videoCount++;localStorage.setItem('darvex_videos',videoCount);updateStats();}else{el.innerText='Video needs Replicate credit.';}}chat.scrollTop=chat.scrollHeight;}
+document.getElementById('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+</script></body></html>
+"""
+@app.route('/')
+def home(): return render_template_string(HTML)
+@app.route('/stats')
+def stats(): return jsonify(STATS)
+@app.route('/chat', methods=['POST'])
+def chat():
+    try:
+        STATS["chats"]+=1
+        prompt = request.get_json().get('prompt','').strip()
+        low = prompt.lower()
+        lagos = pytz.timezone("Africa/Lagos")
+        now = datetime.now(lagos)
+        time_str = now.strftime("%I:%M:%S %p")
+        date_str = now.strftime("%A, %d %B %Y")
+        if any(x in low for x in ["what time","time is it","current time","time now"]):
+            return jsonify({"reply": f"⏰ Current Time: {time_str}\n📅 Today's Date: {date_str}\n📍 Lagos, Nigeria (GMT+1)"})
+        if any(x in low for x in ["what date","today's date","what day","date today","what is today"]):
+            return jsonify({"reply": f"📅 Today is {date_str}\n⏰ Time now is {time_str} (Lagos Time)"})
+        if "dashboard" in low:
+            return jsonify({"reply": f"📊 DARVEX DASHBOARD:\n\n💬 Total Chats: {STATS['chats']}\n🎬 Videos Made: {STATS['videos']}\n⏰ Time: {time_str}\n📅 Date: {date_str}\n📍 Lagos, Nigeria\n🤖 Status: Online"})
+        if low in ["hi","hello","hey","yo"]:
+            return jsonify({"reply": f"Hi! ⚡ I'm Darvex AI!\n\n⏰ Time: {time_str}\n📅 Date: {date_str}\n\nHow can I help you today? I be fast, smart, and ready!"})
+        if "how are you" in low:
+            return jsonify({"reply": "I'm doing great, powered by Darvex! ⚡ How about you?"})
+        if "who are you" in low or "your name" in low:
+            return jsonify({"reply": "I'm Darvex AI! ⚡ A next-gen smart AI from Lagos, Nigeria. I can chat, answer questions, help with homework, write stories, give business ideas, and make videos. Faster and sharper!"})
+        if low in ["bye","goodbye"]:
+            return jsonify({"reply": "Bye bye! 👋 Darvex go dey here when you need me. Take care! ⚡"})
+        if "thank" in low:
+            return jsonify({"reply": "You're welcome! ⚡ Anytime, na Darvex!"})
+        try:
+            m = re.findall(r"(\d+\s*[\+\-\*\/x]\s*\d+)", prompt.replace("x","*").replace("X","*"))
+            if m and any(c in prompt for c in ["+","-","*","/","x","X"]):
+                return jsonify({"reply": f"The answer is: {m[0]} = {eval(m[0])} ✅"})
+        except: pass
+        try:
+            url = "https://text.pollinations.ai/" + urllib.parse.quote(prompt) + "?model=openai&system=" + urllib.parse.quote("You are Darvex AI, a very smart, fast, friendly AI from Lagos. Answer any question fully, clearly, in simple English. Keep answers short for voice, under 150 words.")
+            r = requests.get(url, timeout=25, headers={"User-Agent":"Mozilla/5.0"})
+            if r.status_code == 200 and len(r.text.strip()) > 20:
+                txt = r.text.strip()
+                if "tell me more" not in txt.lower():
+                    return jsonify({"reply": txt})
+        except: pass
+        try:
+            topic = prompt
+            for w in ["who is","what is","what are","tell me about","explain","define","who was","what was","meaning of"]:
+                if topic.lower().startswith(w):
+                    topic = topic[len(w):].strip()
+            topic = topic.replace("?","").strip()
+            s = requests.get("https://en.wikipedia.org/w/api.php", params={"action":"query","list":"search","srsearch":topic,"format":"json","srlimit":1}, timeout=15, headers={"User-Agent":"DarvexAI/1.0"}).json()
+            if s.get("query",{}).get("search"):
+                title = s["query"]["search"][0]["title"]
+                summ = requests.get(f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title)}", timeout=15, headers={"User-Agent":"DarvexAI/1.0"}).json()
+                if summ.get("extract"):
+                    return jsonify({"reply": f"Here's what Darvex knows about {title}:\n\n{summ['extract']}"})
+        except: pass
+        if "story" in low:
+            return jsonify({"reply": "Here's a Darvex story:\n\nOnce in Lagos, there was a girl named Ada who had a big dream to build something great. People said it was impossible. But Ada used her phone, learned every day, and built Darvex! Now everybody knows her name.\n\nMoral: Start small, dream big, never stop!"})
+        if "joke" in low:
+            return jsonify({"reply": "Why did the phone go to school in Lagos? 😂 To get smarter like Darvex AI!"})
+        if "business" in low or "money" in low:
+            return jsonify({"reply": "Top 5 business ideas in Nigeria (Darvex Picks):\n\n1. Food business\n2. POS / Mobile Money\n3. Thrift clothes (Okrika)\n4. Phone accessories\n5. Data / Airtime selling"})
+        if "god" in low:
+            return jsonify({"reply": "God is believed by many people to be the Supreme Creator of the whole world - heaven and earth. Christians believe God created everything and loves us. Muslims call God Allah."})
+        if "nigeria" in low:
+            return jsonify({"reply": "Nigeria is the most populous country in Africa, with over 220 million people! Capital is Abuja, but Lagos is the biggest city. Nigeria is famous for Afrobeats, Nollywood, Jollof rice, and Super Eagles! 🇳🇬"})
+        return jsonify({"reply": f"Okay, let's talk about: {prompt}\n\nThis is an important topic. Tell me - do you want: A) Simple explanation B) Example C) Story? Type A, B or C!"})
+    except Exception as e:
+        return jsonify({"reply": "Sorry, small network issue. Ask me again!"})
+@app.route('/generate', methods=['POST'])
+def generate():
+    try:
+        STATS["videos"]+=1
+        prompt = request.get_json().get('prompt','')
+        headers = {"Authorization": f"Bearer {REPLICATE_API_TOKEN}", "Content-Type":"application/json", "Prefer":"wait"}
+        r = requests.post("https://api.replicate.com/v1/models/minimax/video-01/predictions", headers=headers, json={"input":{"prompt":prompt}})
+        data = r.json(); pid = data.get('id')
+        if not pid: return jsonify({"error": str(data.get('detail') or data.get('error') or data)})
+        for _ in range(40):
+            time.sleep(3)
+            c = requests.get(f"https://api.replicate.com/v1/predictions/{pid}", headers=headers).json()
+            if c.get('status')=='succeeded':
+                out=c.get('output'); return jsonify({"video_url": out[0] if isinstance(out,list) else out})
+            if c.get('status') in ['failed','canceled']: return jsonify({"error": "Failed"})
+        return jsonify({"error":"Timeout"})
+    except Exception as e: return jsonify({"error":str(e)})
+if __name__=='__main__':
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port)
